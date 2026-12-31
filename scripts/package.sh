@@ -1,17 +1,19 @@
 #!/bin/sh
+# Produce a minimal self-contained archive without network access.
 set -eu
-if [ "$#" -ne 2 ]; then
-    echo 'usage: scripts/package.sh BINARY OUT_DIR' >&2
+[ "$#" -eq 2 ] || { echo 'usage: scripts/package.sh BINARY OUT_DIR' >&2; exit 2; }
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+BINARY=$1
+OUT=$2
+if [ -L "$BINARY" ] || [ ! -f "$BINARY" ] || [ ! -x "$BINARY" ]; then
+    echo 'BINARY must be an executable regular file' >&2
     exit 2
 fi
-binary=$1
-out_dir=$2
-[ -f "$binary" ] && [ -x "$binary" ] || { echo 'package input must be an executable file' >&2; exit 2; }
-mkdir -p "$out_dir"
-archive="$out_dir/ftlzig-linux-x86_64.tar.xz"
-tmp="$out_dir/.ftlzig-package.$$"
-trap 'rm -rf "$tmp"' EXIT HUP INT TERM
-mkdir -p "$tmp"
-cp "$binary" "$tmp/ftlzig"
-cp README.md "$tmp/README.md"
-tar -cJf "$archive" -C "$tmp" ftlzig README.md
+mkdir -p "$OUT"
+STAGE=$(mktemp -d)
+ARCHIVE=$(mktemp "$OUT/.ftlzig-package.XXXXXX")
+trap 'rm -rf "$STAGE"; rm -f "$ARCHIVE"' EXIT HUP INT TERM
+cp "$BINARY" "$STAGE/ftlzig"
+cp "$ROOT/README.md" "$STAGE/README.md"
+tar -C "$STAGE" -cJf "$ARCHIVE" ftlzig README.md
+mv -f "$ARCHIVE" "$OUT/ftlzig-linux-x86_64.tar.xz"

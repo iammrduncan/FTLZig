@@ -1,4 +1,5 @@
+.zig-cache/
+zig-out/
+.ftlzig-judge/
+dist/
 /ftlzig
-/dist/
-/.zig-cache/
-/zig-out/
